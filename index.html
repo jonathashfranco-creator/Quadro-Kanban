@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quadro Kanban - Exemplo PAGP</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background:#f7f7fb;}
+    header { padding: 24px; background:#ffffff; border-bottom:1px solid #eee; position:sticky; top:0; }
+    h1 { margin:0 0 4px; font-size: 22px; }
+    .subtitle { color:#555; font-size:14px; }
+    .board { display:flex; gap:16px; padding:20px; max-width:1200px; margin:0 auto; }
+    .col { background:#fff; border:1px solid #e6e6ef; border-radius:12px; padding:10px; width: calc(25% - 12px); display:flex; flex-direction:column; max-height:70vh; }
+    .col h2 { font-size:16px; margin:4px 6px 10px; }
+    .dropzone { flex:1; overflow:auto; padding:6px; border-radius:10px; background:#fafafe; }
+    .card { background:#fff; border:1px solid #e6e6ef; border-radius:10px; padding:10px; margin:8px; box-shadow:0 1px 0 rgba(10,10,40,.05); cursor:grab; }
+    .card:active { cursor:grabbing; }
+    .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#eef; border:1px solid #dde; margin-right:6px; }
+    .meta { color:#666; font-size:12px; margin-top:6px; }
+    footer { text-align:center; padding:16px; color:#666; font-size:12px; }
+    .hint { font-size:12px; color:#777; margin:4px 6px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Projeto Exemplo – Quadro Kanban (Disciplina PAGP)</h1>
+    <div class="subtitle">Demonstração de uso de ferramenta (Kanban web estático). Arraste os cards entre colunas.</div>
+  </header>
+
+  <div class="board" id="board">
+    <div class="col" data-col="backlog">
+      <h2>Backlog</h2>
+      <div class="hint">Ideias e demandas ainda não priorizadas</div>
+      <div class="dropzone" id="backlog"></div>
+    </div>
+    <div class="col" data-col="todo">
+      <h2>A fazer</h2>
+      <div class="hint">Itens prontos para iniciar</div>
+      <div class="dropzone" id="todo"></div>
+    </div>
+    <div class="col" data-col="doing">
+      <h2>Em andamento</h2>
+      <div class="hint">Trabalho em execução</div>
+      <div class="dropzone" id="doing"></div>
+    </div>
+    <div class="col" data-col="done">
+      <h2>Concluído</h2>
+      <div class="hint">Entregas finalizadas</div>
+      <div class="dropzone" id="done"></div>
+    </div>
+  </div>
+
+  <footer>
+    Gerado para demonstração da disciplina PAGP • 04/09/2025 02:11 • Salva automaticamente no navegador (localStorage)
+  </footer>
+
+  <script>
+    const initialData = [
+      { id: 'c1', title: 'Definir objetivo do projeto', tags: ['Descoberta'], col:'backlog', meta:'Responsável: Ana' },
+      { id: 'c2', title: 'Mapear stakeholders', tags: ['Planejamento'], col:'backlog', meta:'Responsável: Bruno' },
+      { id: 'c3', title: 'Criar backlog inicial', tags: ['Produto'], col:'todo', meta:'Responsável: Carla' },
+      { id: 'c4', title: 'Estimar histórias (planning poker)', tags: ['Scrum'], col:'todo', meta:'Responsável: Diego' },
+      { id: 'c5', title: 'Configurar pipeline de CI', tags: ['DevOps'], col:'doing', meta:'Responsável: Elisa' },
+      { id: 'c6', title: 'Prototipar tela principal', tags: ['UX'], col:'doing', meta:'Responsável: Fábio' },
+      { id: 'c7', title: 'Release 0.1 para testes', tags: ['Entrega'], col:'done', meta:'Responsável: Gi' }
+    ];
+
+    const stateKey = 'kanban_pAGP_demo_v1';
+    function loadState() { try { return JSON.parse(localStorage.getItem(stateKey)) || initialData; } catch(e) { return initialData; }}
+    function saveState(cards) { localStorage.setItem(stateKey, JSON.stringify(cards)); }
+
+    let cards = loadState();
+
+    function render() {
+      ['backlog','todo','doing','done'].forEach(id => document.getElementById(id).innerHTML = '');
+      for (const c of cards) {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.draggable = true;
+        el.dataset.id = c.id;
+        el.innerHTML = `
+          <div><strong>${c.title}</strong></div>
+          <div class="meta">${c.meta}</div>
+          <div style="margin-top:6px;">${(c.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        `;
+        el.addEventListener('dragstart', onDragStart);
+        document.getElementById(c.col).appendChild(el);
+      }
+    }
+
+    function onDragStart(e) { e.dataTransfer.setData('text/plain', e.target.dataset.id); }
+    function onDrop(e) {
+      e.preventDefault();
+      const id = e.dataTransfer.getData('text/plain');
+      const col = e.currentTarget.id;
+      const idx = cards.findIndex(c => c.id === id);
+      if (idx >= 0) { cards[idx].col = col; saveState(cards); render(); }
+    }
+    function onDragOver(e) { e.preventDefault(); }
+
+    for (const dz of document.querySelectorAll('.dropzone')) {
+      dz.addEventListener('drop', onDrop);
+      dz.addEventListener('dragover', onDragOver);
+    }
+
+    render();
+  </script>
+</body>
+</html>
